@@ -1,5 +1,6 @@
 import { EMPTY_STATS } from '@ps/shared';
 import { Link } from 'react-router';
+import { PRIVACY_POLICY_URL } from '../config.js';
 import { useProgressOverview } from '../api/queries.js';
 import { useAuth } from '../auth/AuthProvider.js';
 import { useBatch } from '../batch/BatchProvider.js';
@@ -25,6 +26,10 @@ function Welcome() {
           Sign in
         </Link>
       </div>
+      <p className="muted">
+        Photo Swiper reads only the Google Photos you pick, and never stores them on its servers.{' '}
+        <a href={PRIVACY_POLICY_URL}>Privacy policy</a>
+      </p>
     </section>
   );
 }

@@ -19,3 +19,5 @@ export function getConfig(): AppConfig {
   };
   return cached;
 }
+
+export const PRIVACY_POLICY_URL = 'https://chrisbridewell.dev/privacy';

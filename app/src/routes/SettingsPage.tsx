@@ -18,6 +18,7 @@ import { isAndroidApp } from '../native.js';
 import { setOfflineMode, useNetwork } from '../offline/network.js';
 import { useSettings } from '../settings/SettingsProvider.js';
 import { SourceConnection } from '../components/SourceConnection.js';
+import { PRIVACY_POLICY_URL } from '../config.js';
 
 const FREQUENCIES: { value: ReminderFrequency; label: string }[] = [
   { value: 'off', label: 'Off' },
@@ -158,6 +159,9 @@ export function SettingsPage() {
         <button type="button" className="btn" onClick={() => void clearLocalData().then(signOut)}>
           Sign out
         </button>
+        <p>
+          <a href={PRIVACY_POLICY_URL}>Privacy policy</a>
+        </p>
       </section>
 
       <DeleteAccountSection />
