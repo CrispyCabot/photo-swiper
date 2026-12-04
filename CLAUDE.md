@@ -4,7 +4,7 @@ Read `CrispyCabot/agent-rules/CLAUDE.md` for the global coding rules. In short: 
 
 ## Google Play
 
-This app ships to Google Play as `dev.chrisbridewell.photoswiper`, so code changes can leave its Play Console entry out of date. When a change touches any of the following, update the matching Play items in the same task:
+This app is built for Google Play as `dev.chrisbridewell.photoswiper`. It is not listed on Play yet (decided 2026-12-04); the listing draft waits in the monetization repo. Once it is listed, code changes can leave its Play Console entry out of date. When a change touches any of the following, update the matching Play items in the same task:
 
 - Data collected or shared (new fields, analytics or crash SDKs, third-party services, Google scopes), Android permissions, sign-in, or account deletion: the Data safety answers and the shared privacy policy at `https://chrisbridewell.dev/privacy` (`app/src/routes/Privacy.tsx` in CrispyCabot/chrisbridewell-home-website).
 - Features, name, icon, look or anything shown in the screenshots: the store listing text, graphics and screenshots.
