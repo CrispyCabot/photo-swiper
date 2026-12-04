@@ -12,7 +12,7 @@ const env = {
 new MainStack(app, 'PhotoSwiper', {
   stackName: 'PhotoSwiper',
   env,
-  useCustomDomain: false,
+  useCustomDomain: true,
 });
 
 new BootstrapStack(app, 'PhotoSwiperBootstrap', {
