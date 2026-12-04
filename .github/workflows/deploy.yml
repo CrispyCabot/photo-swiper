@@ -164,4 +164,4 @@ jobs:
           packageName: dev.chrisbridewell.photoswiper
           releaseFiles: app/android/app/build/outputs/bundle/release/app-release.aab
           tracks: ${{ vars.PLAY_TRACK || 'alpha' }}
-          status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
