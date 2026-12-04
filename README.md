@@ -70,7 +70,7 @@ The Android app is the web app bundled into a Capacitor shell, talking to the li
 base64 -w0 ~/.android/debug.keystore | clip
 ```
 
-Every deploy also builds a release Android App Bundle for Google Play, signed with the shared upload key (`ANDROID_UPLOAD_KEYSTORE`, base64 PKCS12, alias `upload`), as the `photo-swiper-android-bundle` artifact; household-manager's README shows how to make the key. An install from Play does not update over an APK from GitHub, so uninstall one before installing the other.
+Every deploy also builds a release Android App Bundle for Google Play, signed with the shared upload key (`ANDROID_UPLOAD_KEYSTORE`, base64 PKCS12, alias `upload`), as the `photo-swiper-android-bundle` artifact; household-manager's README shows how to make the key. An install from Play does not update over an APK from GitHub, so uninstall one before installing the other. With the `PLAY_SERVICE_ACCOUNT_JSON` secret set (and the shared Play service account given release access to Photo Swiper in the Play Console), each deploy also uploads the bundle to the closed testing track as a draft release.
 
 To build locally (needs Java 21 and the Android SDK), run `npm run dev:env` once, then `npm run android:apk`, `npm run android:bundle`, `npm run android:run` or `npm run android:studio`.
 

@@ -4,7 +4,7 @@ Read `CrispyCabot/agent-rules/CLAUDE.md` for the global coding rules. In short: 
 
 ## Google Play
 
-This app is built for Google Play as `dev.chrisbridewell.photoswiper`. It is not listed on Play yet (decided 2026-12-04); the listing draft waits in the monetization repo. Once it is listed, code changes can leave its Play Console entry out of date. When a change touches any of the following, update the matching Play items in the same task:
+This app is built for Google Play as `dev.chrisbridewell.photoswiper`. It is in Play closed testing (from 2026-12-04); the listing draft is in the monetization repo. Code changes can leave its Play Console entry out of date. When a change touches any of the following, update the matching Play items in the same task:
 
 - Data collected or shared (new fields, analytics or crash SDKs, third-party services, Google scopes), Android permissions, sign-in, or account deletion: the Data safety answers and the shared privacy policy at `https://chrisbridewell.dev/privacy` (`app/src/routes/Privacy.tsx` in CrispyCabot/chrisbridewell-home-website).
 - Features, name, icon, look or anything shown in the screenshots: the store listing text, graphics and screenshots.
@@ -93,9 +93,9 @@ OAuth for Claude is proxied to the shared Cognito hosted domain (`/core/auth/hos
 
 `app/android` is a Capacitor 8 project (`dev.chrisbridewell.photoswiper`) serving the built SPA from `https://localhost`, which the API's CORS allows alongside the web origin. Plugins: `@capacitor/browser` (Google sign-in and opening Google Photos) and `@capacitor/local-notifications` (reminders). `npm run dev:env` also writes `app/.env.android.local`; `scripts/android.mjs` builds with `vite build --mode android`, runs `cap sync`, then Gradle. Every feature must work in both the website and the app.
 
-CI builds the APK on pull requests; the deploy workflow builds it after deploying with the stack outputs and uploads the `photo-swiper-android` artifact. APKs install over the last one because `app/android/app/build.gradle` signs debug builds with the keystore at `ANDROID_KEYSTORE_PATH` (decoded from the shared `ANDROID_DEBUG_KEYSTORE` secret) and takes `versionCode` from `ANDROID_VERSION_CODE` (the run number); `scripts/verify-apk-signing.sh` fails the run if the APK has another signer.
+CI builds the APK on pull requests; the deploy workflow builds it after deploying with the stack outputs and uploads the `photo-swiper-android` artifact. APKs install over the last one because `app/android/app/build.gradle` signs debug builds with the keystore at `ANDROID_KEYSTORE_PATH` (decoded from the shared `ANDROID_DEBUG_KEYSTORE` secret) and takes `versionCode` from `ANDROID_VERSION_CODE` (run number × 10 + run attempt, so Play never sees the same code twice); `scripts/verify-apk-signing.sh` fails the run if the APK has another signer.
 
-Both workflows also build the release bundle for Google Play (`gradlew bundleRelease`), signed with the keystore decoded from the shared `ANDROID_UPLOAD_KEYSTORE` secret (alias `upload`, password in `ANDROID_UPLOAD_KEYSTORE_PASSWORD`). Without that secret the job signs with a throwaway key and skips the artifact. `scripts/verify-aab-signing.sh` fails the run if the bundle's signer differs.
+Both workflows also build the release bundle for Google Play (`gradlew bundleRelease`), signed with the keystore decoded from the shared `ANDROID_UPLOAD_KEYSTORE` secret (alias `upload`, password in `ANDROID_UPLOAD_KEYSTORE_PASSWORD`). Without that secret the job signs with a throwaway key and skips the artifact. `scripts/verify-aab-signing.sh` fails the run if the bundle's signer differs. After a deploy the bundle goes to Google Play with `r0adkll/upload-google-play` on the `PLAY_TRACK` track (default `alpha`, closed testing) with status `PLAY_RELEASE_STATUS` (default `draft`, which the owner rolls out in the Play Console; set the variable to `completed` to release straight to testers). It uses the shared `PLAY_SERVICE_ACCOUNT_JSON` secret and is skipped with a warning when the secret is missing.
 
 ## Brand
 
