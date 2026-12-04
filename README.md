@@ -81,3 +81,13 @@ After deploying, add the `McpConnectorUrl` stack output in Claude under Settings
 ## Account deletion
 
 Delete the account at the bottom of Settings, or at `/delete-account` (which also works signed out). The shared `account-deletion` Lambda runs this app's `photo-swiper-account-purge`, which revokes the Google connection and deletes the account's settings and progress, before removing the shared sign-in. Nothing in Google Photos is touched.
+
+## Consoles and accounts
+
+Which account owns each console, and the same details for every app, are in [accounts-and-consoles.md](https://github.com/CrispyCabot/chrisbridewell-app-monetization/blob/main/docs/accounts-and-consoles.md) in the private chrisbridewell-app-monetization repo. This app's own:
+
+- **Google Play** (Play developer account): package `dev.chrisbridewell.photoswiper`, in closed testing. [Play Console](https://play.google.com/console), [store listing](https://play.google.com/store/apps/details?id=dev.chrisbridewell.photoswiper), [tester opt-in](https://play.google.com/apps/testing/dev.chrisbridewell.photoswiper), [testers group](https://groups.google.com/g/chris-bridewell-app-testers). CI releases with the shared Play service account (`PLAY_SERVICE_ACCOUNT_JSON` secret).
+- **Google Cloud** (personal Google account): the project with the Photos Picker API, the consent screen and the web OAuth client ([Google Auth Platform](https://console.cloud.google.com/auth/overview): [Branding](https://console.cloud.google.com/auth/branding), [Audience](https://console.cloud.google.com/auth/audience) for test users, [Clients](https://console.cloud.google.com/auth/clients), [Verification center](https://console.cloud.google.com/auth/verification)). The redirect URI is `https://api.photo-swiper.chrisbridewell.dev/google/callback`; the client ID and secret live in SSM `/photo-swiper/google/client-id` and `/photo-swiper/google/client-secret`. The consent screen is in Testing until Google's OAuth verification passes (not submitted yet); the submission steps are `docs/google-verification/photo-swiper.md` in chrisbridewell-app-monetization.
+- **Search Console** (personal Google account): `chrisbridewell.dev` is verified ([property](https://search.google.com/search-console?resource_id=sc-domain:chrisbridewell.dev)), which the OAuth verification needs.
+- **Domain**: `photo-swiper.chrisbridewell.dev` and `api.photo-swiper.chrisbridewell.dev`, in this stack's Route 53 hosted zone, delegated from Namecheap by NS records.
+- **Listing and policy drafts**: `docs/play-store/photo-swiper.md` in chrisbridewell-app-monetization.

@@ -14,6 +14,8 @@ This app is built for Google Play as `dev.chrisbridewell.photoswiper`. It is in 
 
 The repo-side copies are in CrispyCabot/chrisbridewell-app-monetization: `docs/play-store/photo-swiper.md` (listing, Data safety, App content) and `docs/play-store/privacy-policy.md`. The Play Console itself is only changed by hand by the owner, so end the task by telling the owner exactly which Console page and field to change and the new value, or that nothing in Play needs to change.
 
+Console links and which account owns each console are in the README's "Consoles and accounts" section and in `docs/accounts-and-consoles.md` in CrispyCabot/chrisbridewell-app-monetization. When a console ID, link, owning account or the app's Play status changes, update both. This repo is public, so it names the accounts only as the personal Google account and the Play developer account, never their addresses.
+
 ## What it does
 
 A batch is a run of items from oldest to newest. Each item is swiped right (keep), left (marked delete, soft), up (definitely keep, leaves the batch) or down (definitely delete, leaves the batch). Left and right swipes stay in the batch so the previous and next peeks can compare near-duplicates; up and down take the item off the stack. When every item is decided, the review screen lists everything marked or definitely deleted and asks for confirmation. Progress (the cursor after the last item of a finished batch) is saved per source so the next batch continues there. A batch that reaches the newest item ends the lap: the next batch starts at the oldest item again and `laps` goes up.
