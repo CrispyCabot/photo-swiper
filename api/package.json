@@ -7,10 +7,11 @@
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1095.0",
     "@aws-sdk/client-lambda": "^3.1095.0",
+    "@aws-sdk/client-ssm": "^3.1184.0",
     "@aws-sdk/lib-dynamodb": "^3.1095.0",
-    "@ps/shared": "*",
     "@hono/node-server": "^1.19.17",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@ps/shared": "*",
     "aws-jwt-verify": "^5.2.1",
     "hono": "^4.12.32",
     "zod": "^4.4.3"

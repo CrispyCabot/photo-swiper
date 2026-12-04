@@ -1,4 +1,4 @@
-import { EMPTY_STATS, formatBytes } from '@ps/shared';
+import { EMPTY_STATS } from '@ps/shared';
 import { Link } from 'react-router';
 import { useProgressOverview } from '../api/queries.js';
 import { useAuth } from '../auth/AuthProvider.js';
@@ -90,8 +90,8 @@ export function Home() {
           <span className="muted">deleted</span>
         </div>
         <div>
-          <strong>{formatBytes(stats.bytesFreed)}</strong>
-          <span className="muted">freed</span>
+          <strong>{stats.kept}</strong>
+          <span className="muted">kept</span>
         </div>
       </section>
       {outbox.length > 0 && (

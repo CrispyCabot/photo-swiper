@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import type { AuthedEnv } from './AuthedEnv.js';
 import { cognitoVerifier, createAuthMiddleware } from './auth.js';
 import { errorHandler, notFound } from './errors.js';
+import { registerGoogleRoutes } from './google/routes.js';
 import { registerOAuthRoutes } from './mcp/oauth.js';
 import { registerMcpRoutes } from './mcp/routes.js';
 import { registerAccountRoutes } from './routes/account.js';
@@ -31,6 +32,7 @@ export function createApp(): Hono<AuthedEnv> {
   registerSettingsRoutes(app, requireAuth);
   registerProgressRoutes(app, requireAuth);
   registerAccountRoutes(app, requireAuth);
+  registerGoogleRoutes(app, requireAuth);
   registerOAuthRoutes(app);
   registerMcpRoutes(app, verify, (request) => app.fetch(request));
 

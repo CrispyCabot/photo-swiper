@@ -66,6 +66,15 @@ export class ApiConstruct extends Construct {
       }),
     );
 
+    this.fn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['ssm:GetParameters'],
+        resources: [
+          `arn:${stack.partition}:ssm:${stack.region}:${stack.account}:parameter/${PROJECT_TAG}/google/*`,
+        ],
+      }),
+    );
+
     this.purgeFn = new NodejsFunction(this, 'PurgeFn', {
       ...functionDefaults(this, 'PurgeFn', 'account/purge.ts', ACCOUNT_PURGE_FUNCTION_NAME),
       memorySize: 256,

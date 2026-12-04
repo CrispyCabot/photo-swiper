@@ -31,6 +31,8 @@ writeFileSync(
     `USER_POOL_ID=${o.UserPoolId}`,
     `USER_POOL_CLIENT_ID=${o.UserPoolClientId}`,
     `PORT=${API_PORT}`,
+    `API_ORIGIN=http://localhost:${API_PORT}`,
+    'WEB_ORIGIN=http://localhost:5173',
     '',
   ].join('\n'),
 );

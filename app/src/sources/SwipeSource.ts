@@ -1,9 +1,9 @@
-import type { SwipeCursor } from '@ps/shared';
+import type { LibraryAccess } from './LibraryAccess.js';
+import type { ManualRemoval } from './ManualRemoval.js';
 import type { MediaVariant } from './MediaVariant.js';
+import type { PickerAccess } from './PickerAccess.js';
 import type { RemovalResult } from './RemovalResult.js';
-import type { SourceAvailability } from './SourceAvailability.js';
 import type { SourceItem } from './SourceItem.js';
-import type { SourcePage } from './SourcePage.js';
 
 export interface SwipeSource {
   key: string;
@@ -11,9 +11,10 @@ export interface SwipeSource {
   itemNoun: { one: string; many: string };
   groupingGapMs: number;
   removalNeedsNetwork: boolean;
-  availability(): Promise<SourceAvailability>;
-  connect(): Promise<void>;
-  listAfter(cursor: SwipeCursor | null, limit: number): Promise<SourcePage>;
+  library?: LibraryAccess;
+  picker?: PickerAccess;
+  manualRemoval?: ManualRemoval;
   fetchMedia(item: SourceItem, variant: MediaVariant): Promise<Blob>;
-  remove(items: SourceItem[]): Promise<RemovalResult>;
+  remove?(items: SourceItem[]): Promise<RemovalResult>;
+  release?(items: SourceItem[]): Promise<void>;
 }

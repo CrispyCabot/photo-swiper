@@ -454,3 +454,30 @@ progress {
     flex: 1 1 40%;
   }
 }
+
+.review-item__badge {
+  font-size: 0.75rem;
+  color: var(--c-danger);
+}
+
+.manual-delete {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--c-border);
+}
+
+.steps {
+  padding-left: 1.2rem;
+}
+
+.pick-summary {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--c-border);
+  display: grid;
+  gap: 0.5rem;
+}
+
+.pick-summary p {
+  margin: 0;
+}

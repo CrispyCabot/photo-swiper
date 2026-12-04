@@ -17,6 +17,7 @@ import { MAX_CACHE_BYTES } from '../cache/limits.js';
 import { isAndroidApp } from '../native.js';
 import { setOfflineMode, useNetwork } from '../offline/network.js';
 import { useSettings } from '../settings/SettingsProvider.js';
+import { SourceConnection } from '../components/SourceConnection.js';
 
 const FREQUENCIES: { value: ReminderFrequency; label: string }[] = [
   { value: 'off', label: 'Off' },
@@ -149,6 +150,8 @@ export function SettingsPage() {
           {restarted && <p className="muted">The next batch starts from your oldest {source.itemNoun.many}.</p>}
         </section>
       )}
+
+      {source?.picker !== undefined && <SourceConnection picker={source.picker} name={source.name} />}
 
       <section className="panel">
         <h2>Account</h2>

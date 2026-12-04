@@ -53,12 +53,12 @@ export function createSampleSource(): SwipeSource {
     itemNoun: { one: 'photo', many: 'photos' },
     groupingGapMs: DEFAULT_GROUPING_GAP_MS,
     removalNeedsNetwork: false,
-    availability: () => Promise.resolve('ready'),
-    connect: () => Promise.resolve(),
-    listAfter: (cursor, limit) => {
-      const removed = removedIds();
-      const after = library.filter((item) => !removed.has(item.id) && isAfter(item, cursor));
-      return Promise.resolve({ items: after.slice(0, limit), exhausted: after.length <= limit });
+    library: {
+      listAfter: (cursor, limit) => {
+        const removed = removedIds();
+        const after = library.filter((item) => !removed.has(item.id) && isAfter(item, cursor));
+        return Promise.resolve({ items: after.slice(0, limit), exhausted: after.length <= limit });
+      },
     },
     fetchMedia: (item, variant) =>
       Promise.resolve(new Blob([svgFor(item, variant === 'thumb' ? 150 : 900)], { type: 'image/svg+xml' })),

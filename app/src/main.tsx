@@ -11,6 +11,7 @@ import { RequireAuth } from './components/RequireAuth.js';
 import { SyncManager } from './offline/SyncManager.js';
 import { BatchPage } from './routes/BatchPage.js';
 import { DeleteAccount } from './routes/DeleteAccount.js';
+import { GoogleConnected } from './routes/GoogleConnected.js';
 import { Home } from './routes/Home.js';
 import { SettingsPage } from './routes/SettingsPage.js';
 import { SignInPage } from './routes/SignInPage.js';
@@ -34,6 +35,7 @@ createRoot(root).render(
                 <Route path="/" element={<Home />} />
                 <Route path="/sign-in" element={<SignInPage />} />
                 <Route path="/delete-account" element={<DeleteAccount />} />
+                <Route path="/google/connected" element={<GoogleConnected />} />
                 <Route
                   path="/batch"
                   element={

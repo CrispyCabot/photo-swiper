@@ -1,18 +1,22 @@
 # Photo Swiper
 
-Track any kind of collection: dolls, bobbleheads, trading cards, guitars, anything. Each collection holds items with a photo, a name, a value and a status (Owned, Wish list, Not searching for), plus custom fields you define. Collections can be private or public, and lookups can pre-fill a collection from an outside catalog. Values keep a history, the wish list can be ranked from most to least wanted, owned duplicates form a trade list, and collections import and export as CSV. The same app runs on Android, and a Claude connector lets Claude read and edit collections.
+Sort your Google Photos library one batch at a time, oldest first. Swipe right to keep, left to mark for deletion, up for definitely keep and down for definitely delete, with the previous and next photo peeking in so you can compare near-identical shots. At the end of a batch you review everything marked for deletion and confirm it. Photos and videos both show. Batches download to the device, work offline, and pick up where the last one stopped; when you reach your newest photo it starts over from the oldest. A reminder (daily, weekly or monthly) nudges you to do the next batch, and you can start one any time. The same app runs on Android, and a Claude connector can read progress and change settings.
+
+Google only lets apps see photos you pick in its own picker and lets no app delete, so each batch starts with a Google Photos picker step (the app tells you which date to scroll to) and ends with a list to delete by hand in Google Photos.
 
 Hosted at https://photo-swiper.chrisbridewell.dev.
 
 ## Layout
 
 ```
-packages/shared   zod schemas, types, theme tokens and presets used by api and app
-api               Hono API on AWS Lambda, DynamoDB tables PhotoSwiper and PhotoSwiperLookups, lookup refresh Lambda
+packages/shared   zod schemas, batch planning, swipe decisions, DynamoDB keys
+api               Hono API on AWS Lambda, DynamoDB table PhotoSwiper, Google OAuth, account purge Lambda
 app               React + Vite SPA, shared @chrisbridewell/auth sign-in screen
 app/android       Android app: the same SPA wrapped with Capacitor
 infrastructure    CDK v2: data, api, web (S3 + CloudFront), Cognito client, DNS
 ```
+
+The swipe screens only talk to a `SwipeSource` (`app/src/sources/SwipeSource.ts`); Google Photos is one source, so other libraries can be added later.
 
 ## Development
 
@@ -24,48 +28,55 @@ npm run typecheck
 npm run build
 ```
 
-Dry-run the Monster High lookup parser against mh-merch.com without writing anything:
-
-```bash
-npm run lookup:refresh --workspace @ps/api -- --limit=5
-```
+Dev builds also offer a Sample library source that needs no Google account. For Google locally, add `http://localhost:8787/google/callback` to the OAuth client's redirect URIs; the API reads the client from SSM with your AWS credentials, or from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env.local`.
 
 ## Deployment
 
 Pushing to `main` deploys through GitHub Actions (`.github/workflows/deploy.yml`). One-time setup:
 
-1. Merge the shared admin group in `chrisbridewell-infrastructure` first; this stack reads `/core/auth/admin-group` from SSM.
-2. `npx cdk deploy PhotoSwiperBootstrap` from `infrastructure/` with a local admin identity.
-3. Add the repository secret `AWS_DEPLOY_ROLE_ARN` (the bootstrap output) and the variable `AWS_REGION=us-east-1`.
-4. Add the repository secret `ANDROID_DEBUG_KEYSTORE` (see Android app below).
-5. After the first deploy, add the `ZoneNameServers` output as NS records for host `photo-swiper` at the registrar, then set `useCustomDomain: true` in `infrastructure/bin/app.ts`.
+1. `npx cdk deploy PhotoSwiperBootstrap` from `infrastructure/` with a local admin identity.
+2. Add the repository secrets `AWS_DEPLOY_ROLE_ARN` (the bootstrap output), `ANDROID_DEBUG_KEYSTORE`, `ANDROID_UPLOAD_KEYSTORE` and `ANDROID_UPLOAD_KEYSTORE_PASSWORD` (see Android app below), and the variable `AWS_REGION=us-east-1`.
+3. Set up Google (below).
+4. After the first deploy, add the `ZoneNameServers` output as NS records for host `photo-swiper` at the registrar, then set `useCustomDomain: true` in `infrastructure/bin/app.ts` and update the Google redirect URI.
 
-## Plans and limits
+## Google setup
 
-Every account is on the Free or Pro plan; the limits live in `api/src/limits/plans.ts` and show on the Account page. Members of the shared Cognito `pro` or `admin` groups get Pro. To change one account by hand, put an item `PK=USER#<sub>`, `SK=PLAN` in the `PhotoSwiper` table with `plan` (`free` or `pro`) and an optional `limits` map that overrides single values.
+1. In Google Cloud Console, create a project (for example `photo-swiper`).
+2. APIs & Services, Library: enable the **Photos Picker API**.
+3. Google Auth Platform (OAuth consent screen): app name Photo Swiper, user type External, your email as support and developer contact. Under Data access, add the scope `https://www.googleapis.com/auth/photospicker.mediaitems.readonly`. Under Audience, add your Google account as a test user. While the app is in Testing, Google expires the sign-in after 7 days and the app asks you to connect again; publishing the app removes that.
+4. Clients, Create client, type Web application. Authorized redirect URI: the `ApiUrl` stack output followed by `/google/callback` (later `https://api.photo-swiper.chrisbridewell.dev/google/callback` once the custom domain is on, plus `http://localhost:8787/google/callback` for local dev).
+5. Save the client in SSM (us-east-1):
 
-## Admins
+```bash
+aws ssm put-parameter --name /photo-swiper/google/client-id --type String --value '<client id>'
+aws ssm put-parameter --name /photo-swiper/google/client-secret --type SecureString --value '<client secret>'
+```
 
-Lookup data is credited to its source wherever it shows and on the Credits page (`/credits`), linked from every page's footer. Admins see an Admin page that refreshes lookup catalogs. A user is an admin when they belong to the shared Cognito pool's `admin` group, assigned by hand in the AWS console.
+No redeploy is needed; the API reads them on its next cold start.
+
+## Using it
+
+1. Settings: pick a batch size (default 20) and how often to be reminded.
+2. Start a batch, connect Google Photos once, then tap Open the picker. Scroll to the date the app shows and tick about the number of photos it asks for, from there forward.
+3. The app shows the date range it will use, downloads the batch, and you swipe.
+4. Review: tap Open Google Photos, select the listed photos there and delete them, then tap I've deleted them. The next batch starts after the last photo of this one.
 
 ## Android app
 
-The Android app is the web app bundled into a Capacitor shell, talking to the live API. Every deploy of `main` builds a debug APK: download the `photo-swiper-android` artifact from the Deploy run under Actions, unzip it and open `app-debug.apk` on the phone.
-
-Updates install over the old app because every APK is signed with the same key, kept base64-encoded in the `ANDROID_DEBUG_KEYSTORE` secret, and gets the workflow run number as its version code. The deploy fails if the APK has another signer. Use the keystore every app shares, the one made for household-manager:
+The Android app is the web app bundled into a Capacitor shell, talking to the live API. Every deploy of `main` builds a debug APK: download the `photo-swiper-android` artifact from the Deploy run under Actions, unzip it and open `app-debug.apk` on the phone. Updates install over the old app because every APK is signed with the shared keystore in `ANDROID_DEBUG_KEYSTORE`:
 
 ```sh
 base64 -w0 ~/.android/debug.keystore | clip
 ```
 
-Every deploy also builds a release Android App Bundle for Google Play, signed with the Play upload key, as the `photo-swiper-android-bundle` artifact; upload its `app-release.aab` to a track in the Play Console. The key comes from the `ANDROID_UPLOAD_KEYSTORE` (base64 PKCS12, alias `upload`) and `ANDROID_UPLOAD_KEYSTORE_PASSWORD` secrets, the same upload key every app shares; household-manager's README shows how to make it. Without them, CI signs the bundle with a throwaway key to prove it builds and publishes nothing. An install from Play does not update over an APK from GitHub (they have different signers), so uninstall one before installing the other.
+Every deploy also builds a release Android App Bundle for Google Play, signed with the shared upload key (`ANDROID_UPLOAD_KEYSTORE`, base64 PKCS12, alias `upload`), as the `photo-swiper-android-bundle` artifact; household-manager's README shows how to make the key. An install from Play does not update over an APK from GitHub, so uninstall one before installing the other.
 
 To build locally (needs Java 21 and the Android SDK), run `npm run dev:env` once, then `npm run android:apk`, `npm run android:bundle`, `npm run android:run` or `npm run android:studio`.
 
 ## Claude connector
 
-After deploying, add the `McpConnectorUrl` stack output in Claude under Settings, Connectors, Add custom connector, and sign in with the same account. Claude can then list, add and edit items, change statuses, rank the wish list, read value history, fill a collection from a lookup and check the plan's usage.
+After deploying, add the `McpConnectorUrl` stack output in Claude under Settings, Connectors, Add custom connector, and sign in with the same account. Claude can then read progress and totals, change the batch size and reminders, and restart from the oldest photo.
 
 ## Account deletion
 
-Signed-in users delete their account at the bottom of the Account page, or at `/delete-account` (which also works signed out). `DELETE /account` calls the shared `account-deletion` Lambda from chrisbridewell-infrastructure, which runs this app's `photo-swiper-account-purge` Lambda (registered at SSM `/core/account-deletion/purgers/photo-swiper`) and every other app's purge before removing the shared Cognito user. Shared lookup catalogs and their photos are never touched. See CLAUDE.md for details.
+Delete the account at the bottom of Settings, or at `/delete-account` (which also works signed out). The shared `account-deletion` Lambda runs this app's `photo-swiper-account-purge`, which revokes the Google connection and deletes the account's settings and progress, before removing the shared sign-in. Nothing in Google Photos is touched.

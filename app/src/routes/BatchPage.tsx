@@ -7,6 +7,7 @@ import { buildBatch } from '../batch/buildBatch.js';
 import { confirmRemoval } from '../batch/confirmRemoval.js';
 import type { DownloadProgress } from '../cache/DownloadProgress.js';
 import { downloadBatch, estimatedBytes } from '../cache/mediaCache.js';
+import { PickPanel } from '../components/PickPanel.js';
 import { Review } from '../components/Review.js';
 import { Swiper } from '../components/Swiper.js';
 import { plural } from '../format.js';
@@ -104,7 +105,7 @@ export function BatchPage() {
 
   if (loading) return <p className="notice">Loading…</p>;
   if (source === null) return <p className="notice">There's nothing to connect on this device yet.</p>;
-  if (batch === null) return <StartPanel source={source} />;
+  if (batch === null) return source.picker === undefined ? <StartPanel source={source} /> : <PickPanel source={source} picker={source.picker} />;
 
   switch (batch.stage) {
     case 'downloading':

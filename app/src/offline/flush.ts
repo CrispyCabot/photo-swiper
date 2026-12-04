@@ -14,7 +14,7 @@ const isRejected = (err: unknown) => err instanceof ApiError && err.status >= 40
 async function send(entry: OutboxEntry, token: string | null): Promise<boolean> {
   if (entry.kind === 'removal') {
     const source = findSource(entry.sourceKey);
-    if (source === undefined) return true;
+    if (source?.remove === undefined) return true;
     const result = await source.remove(entry.items);
     if (result.cancelled) return false;
     const batch = await loadBatch(entry.sourceKey);

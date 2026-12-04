@@ -8,7 +8,9 @@ import { removals } from './swiping.js';
 
 export async function confirmRemoval(source: SwipeSource, batch: ActiveBatch): Promise<{ batch: ActiveBatch; message?: string }> {
   const items = removals(batch);
+  await source.release?.(batch.items).catch(() => undefined);
   if (items.length === 0) return { batch: await finishBatch(batch, []) };
+  if (source.remove === undefined) return { batch: await finishBatch(batch, items.map((item) => item.id)) };
   if (source.removalNeedsNetwork && !canUseNetwork()) {
     const pending: ActiveBatch = { ...batch, stage: 'pendingRemoval' };
     await saveBatch(pending);
