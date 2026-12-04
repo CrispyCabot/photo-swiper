@@ -14,6 +14,7 @@ api               Hono API on AWS Lambda, DynamoDB table PhotoSwiper, Google OAu
 app               React + Vite SPA, shared @chrisbridewell/auth sign-in screen
 app/android       Android app: the same SPA wrapped with Capacitor
 infrastructure    CDK v2: data, api, web (S3 + CloudFront), Cognito client, DNS
+brand             logo, Play icon, feature graphic, screenshots, Android launcher icons and splash
 ```
 
 The swipe screens only talk to a `SwipeSource` (`app/src/sources/SwipeSource.ts`); Google Photos is one source, so other libraries can be added later.

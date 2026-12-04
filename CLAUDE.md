@@ -97,6 +97,10 @@ CI builds the APK on pull requests; the deploy workflow builds it after deployin
 
 Both workflows also build the release bundle for Google Play (`gradlew bundleRelease`), signed with the keystore decoded from the shared `ANDROID_UPLOAD_KEYSTORE` secret (alias `upload`, password in `ANDROID_UPLOAD_KEYSTORE_PASSWORD`). Without that secret the job signs with a throwaway key and skips the artifact. `scripts/verify-aab-signing.sh` fails the run if the bundle's signer differs.
 
+## Brand
+
+`brand/src` draws every image as SVG: the logo, the Play icon, feature graphic and phone screenshots (`brand/play`), the Google OAuth logo, the Android launcher icons (adaptive, with a gradient background layer) and splash screens, and the web favicon. `brand/build.sh` regenerates them all and needs `rsvg-convert`. The screenshots are drawn copies of the real screens (`brand/src/screens.mjs`), so update them when those screens change.
+
 ## Infrastructure
 
 - `useCustomDomain` in `infrastructure/bin/app.ts` is a two-phase switch: the hosted zone always exists; the ACM certificate and aliases are added only once the zone's NS records are delegated at Namecheap. After switching, add the new API origin's `/google/callback` to the Google OAuth client's redirect URIs.
