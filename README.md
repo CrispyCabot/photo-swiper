@@ -52,7 +52,7 @@ aws ssm put-parameter --name /photo-swiper/google/client-id --type String --valu
 aws ssm put-parameter --name /photo-swiper/google/client-secret --type SecureString --value '<client secret>'
 ```
 
-No redeploy is needed; the API reads them on its next cold start.
+No redeploy is needed; the API picks up a changed value within 5 minutes.
 
 ## Using it
 
