@@ -16,7 +16,10 @@ async function load(): Promise<GoogleClient | null> {
   const result = await new SSMClient({}).send(
     new GetParametersCommand({ Names: [CLIENT_ID_PARAMETER, CLIENT_SECRET_PARAMETER], WithDecryption: true }),
   );
-  const value = (name: string) => result.Parameters?.find((p) => p.Name === name)?.Value?.trim();
+  const value = (name: string) =>
+    result.Parameters?.find((p) => p.Name === name)
+      ?.Value?.trim()
+      .replace(/^(['"])(.*)\1$/, '$2');
   const clientId = value(CLIENT_ID_PARAMETER);
   const clientSecret = value(CLIENT_SECRET_PARAMETER);
   return clientId === undefined || clientSecret === undefined ? null : { clientId, clientSecret };

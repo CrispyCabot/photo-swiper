@@ -48,8 +48,8 @@ Pushing to `main` deploys through GitHub Actions (`.github/workflows/deploy.yml`
 5. Save the client in SSM (us-east-1):
 
 ```bash
-aws ssm put-parameter --name /photo-swiper/google/client-id --type String --value '<client id>'
-aws ssm put-parameter --name /photo-swiper/google/client-secret --type SecureString --value '<client secret>'
+aws ssm put-parameter --name /photo-swiper/google/client-id --type String --value "<client id>"
+aws ssm put-parameter --name /photo-swiper/google/client-secret --type SecureString --value "<client secret>"
 ```
 
 No redeploy is needed; the API picks up a changed value within 5 minutes.
