@@ -1,0 +1,22 @@
+{
+  "name": "@ps/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/lambda.ts",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1095.0",
+    "@aws-sdk/client-lambda": "^3.1095.0",
+    "@aws-sdk/lib-dynamodb": "^3.1095.0",
+    "@ps/shared": "*",
+    "@hono/node-server": "^1.19.17",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "aws-jwt-verify": "^5.2.1",
+    "hono": "^4.12.32",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.152",
+    "@types/node": "^26.1.1"
+  }
+}

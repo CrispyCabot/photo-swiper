@@ -1,0 +1,71 @@
+# Photo Swiper
+
+Track any kind of collection: dolls, bobbleheads, trading cards, guitars, anything. Each collection holds items with a photo, a name, a value and a status (Owned, Wish list, Not searching for), plus custom fields you define. Collections can be private or public, and lookups can pre-fill a collection from an outside catalog. Values keep a history, the wish list can be ranked from most to least wanted, owned duplicates form a trade list, and collections import and export as CSV. The same app runs on Android, and a Claude connector lets Claude read and edit collections.
+
+Hosted at https://photo-swiper.chrisbridewell.dev.
+
+## Layout
+
+```
+packages/shared   zod schemas, types, theme tokens and presets used by api and app
+api               Hono API on AWS Lambda, DynamoDB tables PhotoSwiper and PhotoSwiperLookups, lookup refresh Lambda
+app               React + Vite SPA, shared @chrisbridewell/auth sign-in screen
+app/android       Android app: the same SPA wrapped with Capacitor
+infrastructure    CDK v2: data, api, web (S3 + CloudFront), Cognito client, DNS
+```
+
+## Development
+
+```bash
+npm install
+npm run dev:env        # reads PhotoSwiper stack outputs into .env.local files (needs AWS credentials)
+npm run dev            # api on :8787, app on :5173
+npm run typecheck
+npm run build
+```
+
+Dry-run the Monster High lookup parser against mh-merch.com without writing anything:
+
+```bash
+npm run lookup:refresh --workspace @ps/api -- --limit=5
+```
+
+## Deployment
+
+Pushing to `main` deploys through GitHub Actions (`.github/workflows/deploy.yml`). One-time setup:
+
+1. Merge the shared admin group in `chrisbridewell-infrastructure` first; this stack reads `/core/auth/admin-group` from SSM.
+2. `npx cdk deploy PhotoSwiperBootstrap` from `infrastructure/` with a local admin identity.
+3. Add the repository secret `AWS_DEPLOY_ROLE_ARN` (the bootstrap output) and the variable `AWS_REGION=us-east-1`.
+4. Add the repository secret `ANDROID_DEBUG_KEYSTORE` (see Android app below).
+5. After the first deploy, add the `ZoneNameServers` output as NS records for host `photo-swiper` at the registrar, then set `useCustomDomain: true` in `infrastructure/bin/app.ts`.
+
+## Plans and limits
+
+Every account is on the Free or Pro plan; the limits live in `api/src/limits/plans.ts` and show on the Account page. Members of the shared Cognito `pro` or `admin` groups get Pro. To change one account by hand, put an item `PK=USER#<sub>`, `SK=PLAN` in the `PhotoSwiper` table with `plan` (`free` or `pro`) and an optional `limits` map that overrides single values.
+
+## Admins
+
+Lookup data is credited to its source wherever it shows and on the Credits page (`/credits`), linked from every page's footer. Admins see an Admin page that refreshes lookup catalogs. A user is an admin when they belong to the shared Cognito pool's `admin` group, assigned by hand in the AWS console.
+
+## Android app
+
+The Android app is the web app bundled into a Capacitor shell, talking to the live API. Every deploy of `main` builds a debug APK: download the `photo-swiper-android` artifact from the Deploy run under Actions, unzip it and open `app-debug.apk` on the phone.
+
+Updates install over the old app because every APK is signed with the same key, kept base64-encoded in the `ANDROID_DEBUG_KEYSTORE` secret, and gets the workflow run number as its version code. The deploy fails if the APK has another signer. Use the keystore every app shares, the one made for household-manager:
+
+```sh
+base64 -w0 ~/.android/debug.keystore | clip
+```
+
+Every deploy also builds a release Android App Bundle for Google Play, signed with the Play upload key, as the `photo-swiper-android-bundle` artifact; upload its `app-release.aab` to a track in the Play Console. The key comes from the `ANDROID_UPLOAD_KEYSTORE` (base64 PKCS12, alias `upload`) and `ANDROID_UPLOAD_KEYSTORE_PASSWORD` secrets, the same upload key every app shares; household-manager's README shows how to make it. Without them, CI signs the bundle with a throwaway key to prove it builds and publishes nothing. An install from Play does not update over an APK from GitHub (they have different signers), so uninstall one before installing the other.
+
+To build locally (needs Java 21 and the Android SDK), run `npm run dev:env` once, then `npm run android:apk`, `npm run android:bundle`, `npm run android:run` or `npm run android:studio`.
+
+## Claude connector
+
+After deploying, add the `McpConnectorUrl` stack output in Claude under Settings, Connectors, Add custom connector, and sign in with the same account. Claude can then list, add and edit items, change statuses, rank the wish list, read value history, fill a collection from a lookup and check the plan's usage.
+
+## Account deletion
+
+Signed-in users delete their account at the bottom of the Account page, or at `/delete-account` (which also works signed out). `DELETE /account` calls the shared `account-deletion` Lambda from chrisbridewell-infrastructure, which runs this app's `photo-swiper-account-purge` Lambda (registered at SSM `/core/account-deletion/purgers/photo-swiper`) and every other app's purge before removing the shared Cognito user. Shared lookup catalogs and their photos are never touched. See CLAUDE.md for details.

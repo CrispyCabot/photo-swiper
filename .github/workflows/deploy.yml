@@ -1,0 +1,149 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    # Skipped until the one-time setup in README.md (bootstrap stack, AWS_DEPLOY_ROLE_ARN, AWS_REGION) is done.
+    if: vars.AWS_REGION != ''
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      api_url: ${{ steps.outputs.outputs.api_url }}
+      user_pool_id: ${{ steps.outputs.outputs.user_pool_id }}
+      client_id: ${{ steps.outputs.outputs.client_id }}
+      web_url: ${{ steps.outputs.outputs.web_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Deploy infrastructure
+        run: npx cdk deploy PhotoSwiper --require-approval never
+        working-directory: infrastructure
+
+      - name: Read stack outputs
+        id: outputs
+        run: |
+          read_output() {
+            aws cloudformation describe-stacks --stack-name PhotoSwiper \
+              --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
+          }
+          {
+            echo "api_url=$(read_output ApiUrl)"
+            echo "user_pool_id=$(read_output UserPoolId)"
+            echo "client_id=$(read_output UserPoolClientId)"
+            echo "web_bucket=$(read_output WebBucketName)"
+            echo "distribution_id=$(read_output DistributionId)"
+            echo "web_url=$(read_output WebUrl)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build SPA
+        run: npm run build --workspace @ps/app
+        env:
+          VITE_API_URL: ${{ steps.outputs.outputs.api_url }}
+          VITE_USER_POOL_ID: ${{ steps.outputs.outputs.user_pool_id }}
+          VITE_USER_POOL_CLIENT_ID: ${{ steps.outputs.outputs.client_id }}
+
+      - name: Publish
+        run: |
+          aws s3 sync app/dist "s3://${{ steps.outputs.outputs.web_bucket }}" --delete \
+            --exclude index.html --cache-control "public, max-age=31536000, immutable"
+          aws s3 cp app/dist/index.html "s3://${{ steps.outputs.outputs.web_bucket }}/index.html" \
+            --cache-control "no-cache"
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ steps.outputs.outputs.distribution_id }}" \
+            --paths '/*'
+
+      - name: Summary
+        run: echo "Deployed to ${{ steps.outputs.outputs.web_url }}" >> "$GITHUB_STEP_SUMMARY"
+
+  # Builds an installable debug APK pointed at the live API, attached to the run.
+  android:
+    needs: deploy
+    runs-on: ubuntu-latest
+    concurrency:
+      group: android-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      VITE_API_URL: ${{ needs.deploy.outputs.api_url }}
+      VITE_USER_POOL_ID: ${{ needs.deploy.outputs.user_pool_id }}
+      VITE_USER_POOL_CLIENT_ID: ${{ needs.deploy.outputs.client_id }}
+      VITE_WEB_URL: ${{ needs.deploy.outputs.web_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Use the shared signing key
+        # The base64 keystore in the ANDROID_DEBUG_KEYSTORE secret, shared by every app so each APK updates the last.
+        if: ${{ env.ANDROID_DEBUG_KEYSTORE != '' }}
+        env:
+          ANDROID_DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE" | base64 -d > "$RUNNER_TEMP/android.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/android.keystore" >> "$GITHUB_ENV"
+      - run: npm run android:apk
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: photo-swiper-android
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Check the APK is signed with the shared key
+        run: scripts/verify-apk-signing.sh
+      - name: Use the Play upload key
+        # The base64 keystore in the ANDROID_UPLOAD_KEYSTORE secret. Without it, a throwaway key
+        # still proves the signed bundle builds, and that bundle is never published.
+        env:
+          ANDROID_UPLOAD_KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD || 'throwaway' }}
+        run: |
+          keystore="$RUNNER_TEMP/upload.keystore"
+          if [ -n "$ANDROID_UPLOAD_KEYSTORE" ]; then
+            printf '%s' "$ANDROID_UPLOAD_KEYSTORE" | base64 -d > "$keystore"
+          else
+            echo "::warning::The ANDROID_UPLOAD_KEYSTORE secret is not set, so the Play bundle is signed with a throwaway key and not published."
+            keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -alias upload -keyalg RSA -keysize 2048 \
+              -validity 1 -storepass "$ANDROID_UPLOAD_KEYSTORE_PASSWORD" -dname CN=throwaway
+            echo "ANDROID_UPLOAD_KEY_THROWAWAY=true" >> "$GITHUB_ENV"
+          fi
+          echo "ANDROID_UPLOAD_KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
+      - name: Build the Play bundle
+        working-directory: app/android
+        run: ./gradlew bundleRelease
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD || 'throwaway' }}
+      - name: Check the bundle is signed with the upload key
+        run: scripts/verify-aab-signing.sh
+        env:
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD || 'throwaway' }}
+      - if: env.ANDROID_UPLOAD_KEY_THROWAWAY != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: photo-swiper-android-bundle
+          path: app/android/app/build/outputs/bundle/release/app-release.aab
+
