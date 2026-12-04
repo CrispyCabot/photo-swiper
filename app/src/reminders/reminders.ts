@@ -36,6 +36,7 @@ export async function scheduleReminder(settings: Settings): Promise<'scheduled' 
         title: 'Time for a Photo Swiper batch',
         body: 'A few minutes of swiping keeps your library tidy.',
         schedule: { on, allowWhileIdle: true },
+        isExactNotification: false,
         extra: { route: '/batch' },
       },
     ],
