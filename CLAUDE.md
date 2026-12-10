@@ -109,6 +109,7 @@ Both workflows also build the release bundle for Google Play (`gradlew bundleRel
 - The bootstrap stack references the account's existing GitHub OIDC provider and trusts both the plain and immutable-ID subject forms for this repo.
 - Tags: `project=photo-swiper`, `environment=prd`, plus a `component` tag per construct.
 - The HTTP API stage throttles every route to 20 requests a second (burst 40), across all callers (`API_RATE_LIMIT` and `API_BURST_LIMIT` in `infrastructure/lib/constructs/api.ts`). The API Lambda's reserved concurrency is 5 (`API_RESERVED_CONCURRENCY`), the purge Lambda's 2; the account kill switch in `chrisbridewell-infrastructure` sets them to 0 when it trips. The API Lambda may read only `/photo-swiper/google/*` from SSM.
+- Request bodies over 64 KB get 413 `payload_too_large` (`MAX_REQUEST_BODY_BYTES` in `api/src/requestBodyLimit.ts`); every real body is under 1 KB. The `PhotoSwiper` table is capped at 200 read and 100 write request units a second (`TABLE_MAX_READ_REQUEST_UNITS` and `TABLE_MAX_WRITE_REQUEST_UNITS` in `infrastructure/lib/constructs/data.ts`); DynamoDB throttles anything above that instead of billing it.
 
 ## Account deletion
 
