@@ -9,6 +9,7 @@ import { registerMcpRoutes } from './mcp/routes.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerProgressRoutes } from './routes/progress.js';
 import { registerSettingsRoutes } from './routes/settings.js';
+import { requestBodyLimit } from './requestBodyLimit.js';
 
 export const ANDROID_APP_ORIGIN = 'https://localhost';
 
@@ -23,6 +24,7 @@ export function createApp(): Hono<AuthedEnv> {
       allowHeaders: ['Authorization', 'Content-Type'],
     }),
   );
+  app.use('*', requestBodyLimit);
 
   app.get('/health', (c) => c.json({ status: 'ok' }));
 
