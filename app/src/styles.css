@@ -481,3 +481,14 @@ progress {
 .pick-summary p {
   margin: 0;
 }
+
+.agc-root {
+  --cba-accent: var(--c-accent);
+  --cba-accent-ink: var(--c-accent-ink);
+  --cba-surface: var(--c-surface);
+  --cba-field: var(--c-surface-alt);
+  --cba-text: var(--c-text);
+  --cba-muted: var(--c-muted);
+  --cba-border: var(--c-border);
+  --cba-radius: var(--radius);
+}

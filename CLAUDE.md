@@ -85,11 +85,13 @@ Since March 2025 Google lets apps read only media the user picks in the Google P
 
 `app/src/batch/swiping.ts` holds the pure batch logic (decide, undo, neighbours, result). `SwipeCard` uses pointer events: a horizontal drag past 28% of the width or a vertical drag past 20% of the height decides. `Swiper` shows the previous and next items as peeks, action buttons for each direction, and keys: arrows decide, `,` and `.` move between items, `z` undoes.
 
-## Claude connector
+## AI assistant connector
 
 `POST /mcp` is a stateless MCP server (`api/src/mcp/`). Tools: `get_progress`, `get_settings`, `update_settings`, `restart_from_oldest`. Swiping and deleting only happen in the app. Each tool calls the Hono app in-process with `app.fetch`, so all rules live in the REST routes.
 
-OAuth for Claude is proxied to the shared Cognito hosted domain (`/core/auth/hosted-domain` in SSM): `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, and `/oauth/register|authorize|token`. The `ClaudeConnectorClient` Cognito client has callbacks for claude.ai and claude.com. The stack output `McpConnectorUrl` is the address to add in Claude.
+OAuth is proxied to the shared Cognito hosted domain (`/core/auth/hosted-domain` in SSM): `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, and `/oauth/register|authorize|token|callback`. The `ClaudeConnectorClient` Cognito client's only callback is the API's `/oauth/callback`, which forwards the sign-in to the assistant's redirect URI after checking it against the allow-list in `@chrisbridewell/agent-connect/server`. The stack output `McpConnectorUrl` is the address assistants connect to.
+
+The Settings page's setup panel is `AgentConnectPanel` from `@chrisbridewell/agent-connect` (CrispyCabot/chrisbridewell-infrastructure), installed from an `agent-connect-v<version>` release in `app` and `api`. Setup steps and the redirect allow-list live in that package, so a new assistant is added there. On Android its links open through `openExternal`.
 
 ## Android
 
@@ -115,7 +117,7 @@ Both workflows also build the release bundle for Google Play (`gradlew bundleRel
 
 One Cognito account signs in to every chrisbridewell.dev app, so deleting it removes the user's data from every app and then the Cognito user. The shared `account-deletion` Lambda and the `DeleteAccountPanel` / `DeleteAccountPage` components live in chrisbridewell-infrastructure.
 
-- `DELETE /account` invokes `account-deletion` synchronously with `{ sub, requestedBy: 'photo-swiper' }`. `{ deleted: true }` returns 204; anything else returns 503 `account_not_deleted`. Tokens issued to the Claude connector get 403.
+- `DELETE /account` invokes `account-deletion` synchronously with `{ sub, requestedBy: 'photo-swiper' }`. `{ deleted: true }` returns 204; anything else returns 503 `account_not_deleted`. Tokens issued to the MCP connector get 403.
 - `photo-swiper-account-purge` (`api/src/account/purge.ts`) takes `{ sub, email }`, rejects anything that is not a Cognito sub, revokes and deletes the Google connection (a failed revoke is logged and the purge goes on), then deletes the whole `USER#<sub>` partition. It is registered at SSM `/core/account-deletion/purgers/photo-swiper`.
 - The app clears its IndexedDB state, outbox and media cache before the call and on sign-out (`app/src/batch/clearLocalData.ts`). Nothing in the user's Google Photos is touched.
 - The danger zone is at the bottom of Settings and at `/delete-account` (works signed out).
