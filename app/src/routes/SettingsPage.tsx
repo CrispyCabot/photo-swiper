@@ -1,3 +1,4 @@
+import { AgentConnectPanel } from '@chrisbridewell/agent-connect';
 import {
   BATCH_SIZE_PRESETS,
   formatBytes,
@@ -14,11 +15,11 @@ import { useBatch } from '../batch/BatchProvider.js';
 import { clearLocalData } from '../batch/clearLocalData.js';
 import { cachedBytes, estimatedBytes } from '../cache/mediaCache.js';
 import { MAX_CACHE_BYTES } from '../cache/limits.js';
-import { isAndroidApp } from '../native.js';
+import { isAndroidApp, openExternal } from '../native.js';
 import { setOfflineMode, useNetwork } from '../offline/network.js';
 import { useSettings } from '../settings/SettingsProvider.js';
 import { SourceConnection } from '../components/SourceConnection.js';
-import { PRIVACY_POLICY_URL } from '../config.js';
+import { getConfig, PRIVACY_POLICY_URL } from '../config.js';
 
 const FREQUENCIES: { value: ReminderFrequency; label: string }[] = [
   { value: 'off', label: 'Off' },
@@ -153,6 +154,12 @@ export function SettingsPage() {
       )}
 
       {source?.picker !== undefined && <SourceConnection picker={source.picker} name={source.name} />}
+
+      <AgentConnectPanel
+        appName="Photo Swiper"
+        serverUrl={`${getConfig().apiUrl}/mcp`}
+        openLink={isAndroidApp ? (url) => void openExternal(url) : undefined}
+      />
 
       <section className="panel">
         <h2>Account</h2>

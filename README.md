@@ -1,6 +1,6 @@
 # Photo Swiper
 
-Sort your Google Photos library one batch at a time, oldest first. Swipe right to keep, left to mark for deletion, up for definitely keep and down for definitely delete, with the previous and next photo peeking in so you can compare near-identical shots. At the end of a batch you review everything marked for deletion and confirm it. Photos and videos both show. Batches download to the device, work offline, and pick up where the last one stopped; when you reach your newest photo it starts over from the oldest. A reminder (daily, weekly or monthly) nudges you to do the next batch, and you can start one any time. The same app runs on Android, and a Claude connector can read progress and change settings.
+Sort your Google Photos library one batch at a time, oldest first. Swipe right to keep, left to mark for deletion, up for definitely keep and down for definitely delete, with the previous and next photo peeking in so you can compare near-identical shots. At the end of a batch you review everything marked for deletion and confirm it. Photos and videos both show. Batches download to the device, work offline, and pick up where the last one stopped; when you reach your newest photo it starts over from the oldest. A reminder (daily, weekly or monthly) nudges you to do the next batch, and you can start one any time. The same app runs on Android, and an MCP connector lets AI assistants such as Claude, ChatGPT, Grok and Gemini read progress and change settings.
 
 Google only lets apps see photos you pick in its own picker and lets no app delete, so each batch starts with a Google Photos picker step (the app tells you which date to scroll to) and ends with a list to delete by hand in Google Photos.
 
@@ -74,9 +74,9 @@ Every deploy also builds a release Android App Bundle for Google Play, signed wi
 
 To build locally (needs Java 21 and the Android SDK), run `npm run dev:env` once, then `npm run android:apk`, `npm run android:bundle`, `npm run android:run` or `npm run android:studio`.
 
-## Claude connector
+## AI assistant connector
 
-After deploying, add the `McpConnectorUrl` stack output in Claude under Settings, Connectors, Add custom connector, and sign in with the same account. Claude can then read progress and totals, change the batch size and reminders, and restart from the oldest photo.
+The Settings page shows a panel with setup steps for Claude, Claude Duet, ChatGPT, Grok, Grok Bot, Gemini, Claude Code, Gemini CLI, Grok Build and VS Code, using the `McpConnectorUrl` stack output (`<api origin>/mcp`). Users sign in with the same account. Assistants can then read progress and totals, change the batch size and reminders, and restart from the oldest photo.
 
 ## Account deletion
 
