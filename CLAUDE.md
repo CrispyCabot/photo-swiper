@@ -121,3 +121,15 @@ One Cognito account signs in to every chrisbridewell.dev app, so deleting it rem
 - `photo-swiper-account-purge` (`api/src/account/purge.ts`) takes `{ sub, email }`, rejects anything that is not a Cognito sub, revokes and deletes the Google connection (a failed revoke is logged and the purge goes on), then deletes the whole `USER#<sub>` partition. It is registered at SSM `/core/account-deletion/purgers/photo-swiper`.
 - The app clears its IndexedDB state, outbox and media cache before the call and on sign-out (`app/src/batch/clearLocalData.ts`). Nothing in the user's Google Photos is touched.
 - The danger zone is at the bottom of Settings and at `/delete-account` (works signed out).
+
+## Analytics
+
+Google Analytics runs behind an opt-in consent banner from `@chrisbridewell/analytics`
+(chrisbridewell-infrastructure `packages/analytics`), wired in `app/src/components/Analytics.tsx`. Nothing
+loads and no cookie is set until the user presses Accept, on the website and in
+the Android app alike. It is off unless the `GA_MEASUREMENT_ID` Actions variable
+is set; the deploy passes it as `VITE_GA_MEASUREMENT_ID` to the website and the
+Android build. Only the route patterns in `SCREENS` are logged (`:id` segments, never
+a real id); a new route gets added there. The Cookie settings button reopens the
+banner so the choice can be changed. The shared privacy policy's "Analytics and
+cookies" section covers this app.

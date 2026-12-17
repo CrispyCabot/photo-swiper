@@ -1,4 +1,5 @@
 import { AgentConnectPanel } from '@chrisbridewell/agent-connect';
+import { ConsentSettingsButton } from '@chrisbridewell/analytics';
 import {
   BATCH_SIZE_PRESETS,
   formatBytes,
@@ -19,6 +20,7 @@ import { isAndroidApp, openExternal } from '../native.js';
 import { setOfflineMode, useNetwork } from '../offline/network.js';
 import { useSettings } from '../settings/SettingsProvider.js';
 import { SourceConnection } from '../components/SourceConnection.js';
+import { analyticsBuiltIn } from '../components/Analytics.js';
 import { getConfig, PRIVACY_POLICY_URL } from '../config.js';
 
 const FREQUENCIES: { value: ReminderFrequency; label: string }[] = [
@@ -169,6 +171,11 @@ export function SettingsPage() {
         <p>
           <a href={PRIVACY_POLICY_URL}>Privacy policy</a>
         </p>
+        {analyticsBuiltIn && (
+          <p>
+            <ConsentSettingsButton />
+          </p>
+        )}
       </section>
 
       <DeleteAccountSection />
